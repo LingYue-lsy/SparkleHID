@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SparkleHID</title>
+  <style>html, body { margin: 0; background: transparent; overflow: hidden; }</style>
+</head>
+<body>
+  <!-- 核心软件界面：macOS 风格毛玻璃弹出卡片（零多余设置按钮） -->
+  <div id="macPopover" class="mac-popover theme-light closed" hidden inert>
+    <div id="viewsViewport" class="views-viewport">
+      <div id="viewsTrack" class="views-track">
+
+        <!-- 【一级界面：在线设备列表】 -->
+        <div id="viewList" class="view-pane p-3">
+          <div id="deviceListContainer" class="space-y-1.5"></div>
+          <div id="noDevices" class="py-7 text-center text-[13px] opacity-55 font-medium">暂无已连接设备</div>
+        </div>
+
+        <!-- 【二级界面：鼠标 DPI 调节】 -->
+        <div id="viewDpi" class="view-pane p-3.5" inert>
+          <!-- 顶部返回栏 -->
+          <div class="flex items-center justify-between gap-3 mb-3.5">
+            <button id="btnBackToList" class="flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-[#007aff] hover:opacity-75 transition -ml-1 px-1 py-0.5 rounded-md">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span>返回</span>
+            </button>
+            <div id="dpiDeviceName" class="min-w-0 text-[13px] font-semibold truncate opacity-90"></div>
+          </div>
+
+          <!-- 当前 DPI 精确手动输入区（无原生微调箭头） -->
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[12px] font-medium opacity-65">灵敏度 (DPI)</span>
+            <input
+              id="dpiManualInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="5"
+              aria-label="灵敏度 (DPI)"
+              class="dpi-input-box tabular-nums w-24 text-center text-[15px] font-semibold px-2 py-1 rounded-lg"
+              title="可直接输入硬件范围内的任意 DPI（超过 4000 仅支持手动输入）"
+            />
+          </div>
+
+          <!-- macOS 风格粗圆角滑块（上限锁定 4000） -->
+          <div id="macSlider" class="mac-slider-wrap mb-1.5" role="slider" tabindex="0" aria-label="灵敏度" aria-valuemin="200" aria-valuemax="4000" aria-valuenow="1600">
+            <div id="macSliderFill" class="mac-slider-fill" style="width: 30%;"></div>
+            <div id="macSliderThumb" class="mac-slider-thumb" style="left: 30%;"></div>
+          </div>
+          <div class="flex h-4 items-center justify-between text-[10.5px] tabular-nums px-0.5 mb-3.5">
+            <span id="sliderMinLabel" class="opacity-55">200</span>
+            <span id="sliderOverHint" class="hidden text-[#007aff] font-medium">已超滑块上限 · 手动模式</span>
+            <span class="opacity-55">4000</span>
+          </div>
+
+          <!-- 4 档可修改预设胶囊 -->
+          <div id="dpiPresetsGrid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 右键托盘极简菜单（严格仅 4 项） -->
+  <div id="trayContextMenu" class="context-menu sys-light hidden-menu p-1.5 text-[12.5px]" hidden inert>
+    <div class="px-2 py-1.5">
+      <div class="text-[11px] opacity-55 mb-1.5 font-medium">外观主题</div>
+      <div class="ctx-seg-bg grid grid-cols-3 gap-1 p-0.5 rounded-lg" id="themeModeGroup">
+        <button data-mode="auto" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">自动</button>
+        <button data-mode="light" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">浅色</button>
+        <button data-mode="dark" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">深色</button>
+      </div>
+    </div>
+
+    <div class="ctx-divider my-1 border-t"></div>
+
+    <button id="ctxAutoStart" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left">
+      <span>开机自启</span>
+      <svg id="ctxAutoStartCheck" class="w-3.5 h-3.5 text-[#007aff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </button>
+
+    <button id="ctxRefresh" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left">
+      <span>手动刷新</span>
+    </button>
+
+    <div class="ctx-divider my-1 border-t"></div>
+
+    <button id="ctxExit" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left text-red-500">
+      <span>退出</span>
+    </button>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

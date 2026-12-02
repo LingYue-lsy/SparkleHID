@@ -1,0 +1,311 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Segoe UI Variable", "Microsoft YaHei", sans-serif;
+  --popup-origin: bottom center;
+  --popup-slide-x: 0px;
+  --popup-slide-y: 4px;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  align-content: end;
+  justify-content: start;
+  margin: 0;
+  padding: var(--popup-top, 28px) var(--popup-right, 28px) var(--popup-bottom, 16px) var(--popup-left, 28px);
+  font-family: var(--font-sans);
+  height: 100vh;
+  width: 100vw;
+}
+
+body[data-popup-edge="top"] {
+  align-content: start;
+  --popup-origin: top center;
+  --popup-slide-y: -4px;
+}
+
+body[data-popup-edge="left"], body[data-popup-edge="right"] {
+  align-content: center;
+  --popup-slide-y: 0px;
+}
+
+body[data-popup-edge="left"] {
+  --popup-origin: center left;
+  --popup-slide-x: -4px;
+}
+
+body[data-popup-edge="right"] {
+  --popup-origin: center right;
+  --popup-slide-x: 4px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 强制彻底隐藏所有输入框原生上下微调箭头 */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* =========================================
+   macOS 控制中心风格毛玻璃弹出卡片
+   ========================================= */
+.mac-popover, .context-menu {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 45%);
+  border: 1px solid transparent;
+  transform-origin: var(--popup-origin);
+  will-change: transform, opacity;
+  transition:
+    opacity var(--popup-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    transform var(--popup-duration) cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
+}
+.mac-popover.closed, .context-menu.hidden-menu {
+  opacity: 0;
+  transform: translate(var(--popup-slide-x), var(--popup-slide-y)) scale(0.97);
+  pointer-events: none;
+}
+
+.mac-popover {
+  width: 304px;
+  border-radius: 20px;
+  --popup-duration: 0.28s;
+}
+
+.mac-popover.theme-light, .context-menu.sys-light {
+  background-color: rgba(250, 251, 253, 0.94);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 2px 7px -3px rgba(15, 23, 42, 0.22),
+    0 1px 4px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: #111827;
+}
+.mac-popover.theme-dark, .context-menu.sys-dark {
+  background-color: rgba(30, 32, 38, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 2px 7px -3px rgba(0, 0, 0, 0.46),
+    0 1px 4px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+}
+
+/* 一级卡片子项 */
+.device-row {
+  border-radius: 14px;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+.theme-light .device-row.clickable:hover { background-color: rgba(255, 255, 255, 0.62); }
+.theme-dark .device-row.clickable:hover { background-color: rgba(255, 255, 255, 0.08); }
+.device-row.clickable:active { transform: scale(0.985); }
+
+.theme-light .device-icon-bg { background: rgba(0, 0, 0, 0.06); }
+.theme-dark .device-icon-bg { background: rgba(255, 255, 255, 0.09); }
+
+.theme-light .bat-track { background: rgba(0, 0, 0, 0.08); }
+.theme-dark .bat-track { background: rgba(255, 255, 255, 0.13); }
+
+/* 两级推拉视口 */
+.views-viewport {
+  position: relative;
+  contain: layout;
+  overflow: clip;
+  border-radius: inherit;
+  transition: height 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.views-track {
+  display: flex;
+  width: 200%;
+  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+  align-items: flex-start;
+}
+.views-track.show-dpi { transform: translateX(-50%); }
+.view-pane {
+  flex: 0 0 50%;
+  min-width: 0;
+  max-height: var(--popup-pane-max-height, none);
+  overflow: auto;
+}
+.mac-popover.preparing .views-viewport,
+.mac-popover.preparing .views-track {
+  transition: none;
+}
+
+@keyframes softRefresh {
+  0% { opacity: 1; }
+  45% { opacity: 0.48; }
+  100% { opacity: 1; }
+}
+.refreshing { animation: softRefresh 0.42s ease; }
+
+/* =========================================
+   macOS 控制中心风格粗圆角滑块（上限 4000）
+   ========================================= */
+.mac-slider-wrap {
+  position: relative;
+  height: 28px;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+}
+.theme-light .mac-slider-wrap {
+  background: rgba(0, 0, 0, 0.09);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.theme-dark .mac-slider-wrap {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.mac-slider-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 14px;
+  pointer-events: none;
+}
+.theme-light .mac-slider-fill {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.theme-dark .mac-slider-fill {
+  background: rgba(255, 255, 255, 0.90);
+}
+
+.mac-slider-thumb {
+  position: absolute;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+  transform: translateX(-26px);
+}
+
+/* =========================================
+   无箭头极简 DPI 输入框与预设档位胶囊
+   ========================================= */
+.dpi-input-box {
+  user-select: text;
+  outline: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.theme-light .dpi-input-box {
+  background: rgba(0, 0, 0, 0.055);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  color: #111827;
+  caret-color: #007aff;
+}
+.theme-light .dpi-input-box::selection {
+  background: rgba(0, 122, 255, 0.16);
+  color: #0066dd;
+}
+.theme-light .dpi-input-box:focus {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 122, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+}
+.theme-dark .dpi-input-box {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f9fafb;
+  caret-color: #0a84ff;
+}
+.theme-dark .dpi-input-box::selection {
+  background: rgba(10, 132, 255, 0.30);
+  color: #ffffff;
+}
+.theme-dark .dpi-input-box:focus {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(10, 132, 255, 0.85);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24);
+}
+
+.preset-pill, .preset-edit-input {
+  height: 30px;
+}
+.preset-pill {
+  transition: all 0.16s ease;
+}
+.theme-light .preset-pill {
+  background: rgba(0, 0, 0, 0.055);
+  color: #374151;
+}
+.theme-light .preset-pill:hover { background: rgba(0, 0, 0, 0.095); }
+.theme-light .preset-pill.active {
+  background: #007aff;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.32);
+}
+
+.theme-dark .preset-pill {
+  background: rgba(255, 255, 255, 0.09);
+  color: #d1d5db;
+}
+.theme-dark .preset-pill:hover { background: rgba(255, 255, 255, 0.15); }
+.theme-dark .preset-pill.active {
+  background: #0a84ff;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.38);
+}
+
+/* =========================================
+   右键托盘极简菜单（仅 4 项）
+   ========================================= */
+.context-menu {
+  width: 190px;
+  border-radius: 12px;
+  --popup-duration: 0.16s;
+}
+.ctx-divider { transition: border-color 0.18s ease; }
+.ctx-seg-bg { transition: background-color 0.18s ease; }
+.sys-light .ctx-divider { border-color: rgba(0, 0, 0, 0.07); }
+.sys-dark .ctx-divider { border-color: rgba(255, 255, 255, 0.10); }
+.sys-light .ctx-seg-bg { background: rgba(0, 0, 0, 0.055); }
+.sys-dark .ctx-seg-bg { background: rgba(255, 255, 255, 0.08); }
+
+.ctx-item {
+  border-radius: 7px;
+  transition: background-color 0.12s ease;
+}
+.sys-light .ctx-item:hover { background: rgba(0, 0, 0, 0.06); }
+.sys-dark .ctx-item:hover { background: rgba(255, 255, 255, 0.09); }
+
+.charging-mark {
+  font-family: "Segoe UI Symbol", var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-popover, .context-menu, .views-viewport, .views-track { transition: none; }
+  .refreshing { animation: none; }
+}

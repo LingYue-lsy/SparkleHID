@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻量外设管理软件 · 交互原型参考</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Segoe UI Variable", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 强制彻底隐藏所有输入框原生上下微调箭头 */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* =========================================
+       Windows 11 Bloom 风格壁纸（浅色 / 深色）
+       ========================================= */
+    .win11-wallpaper {
+      position: fixed;
+      inset: 0;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+
+    .wallpaper-light {
+      background:
+        radial-gradient(circle at 68% 42%, rgba(96, 165, 250, 0.55) 0%, rgba(147, 197, 253, 0.25) 35%, transparent 65%),
+        radial-gradient(circle at 38% 62%, rgba(56, 189, 248, 0.45) 0%, rgba(191, 219, 254, 0.2) 40%, transparent 70%),
+        radial-gradient(circle at 52% 48%, rgba(129, 140, 248, 0.38) 0%, transparent 55%),
+        linear-gradient(135deg, #e0f2fe 0%, #dbeafe 45%, #ede9fe 100%);
+    }
+
+    .wallpaper-dark {
+      background:
+        radial-gradient(circle at 65% 40%, rgba(37, 99, 235, 0.48) 0%, rgba(30, 58, 138, 0.22) 38%, transparent 68%),
+        radial-gradient(circle at 35% 65%, rgba(14, 165, 233, 0.32) 0%, rgba(15, 23, 42, 0.1) 42%, transparent 72%),
+        radial-gradient(circle at 50% 48%, rgba(99, 102, 241, 0.32) 0%, transparent 55%),
+        linear-gradient(135deg, #090d16 0%, #0f172a 50%, #111827 100%);
+    }
+
+    .bloom-petal {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(55px);
+      pointer-events: none;
+    }
+
+    /* =========================================
+       Windows 11 任务栏
+       ========================================= */
+    .win11-taskbar {
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    .win11-taskbar.sys-light {
+      background-color: rgba(243, 246, 250, 0.78);
+      border-top: 1px solid rgba(255, 255, 255, 0.65);
+      color: #1c1e21;
+    }
+    .win11-taskbar.sys-dark {
+      background-color: rgba(28, 31, 38, 0.80);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      color: #f3f4f6;
+    }
+
+    .tray-btn {
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .sys-light .tray-btn:hover { background-color: rgba(0, 0, 0, 0.055); }
+    .sys-dark .tray-btn:hover { background-color: rgba(255, 255, 255, 0.085); }
+    .tray-btn:active { transform: scale(0.95); }
+
+    /* =========================================
+       macOS 控制中心风格毛玻璃弹出卡片
+       ========================================= */
+    .mac-popover {
+      width: 304px;
+      border-radius: 20px;
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
+      transform-origin: bottom right;
+      transition:
+        opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.28s ease,
+        border-color 0.28s ease,
+        box-shadow 0.28s ease;
+    }
+    .mac-popover.closed {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+      pointer-events: none;
+    }
+    .mac-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .mac-popover.theme-light {
+      background: rgba(248, 250, 252, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 20px 50px rgba(15, 23, 42, 0.16),
+        0 4px 14px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      color: #111827;
+    }
+    .mac-popover.theme-dark {
+      background: rgba(32, 34, 40, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow:
+        0 24px 56px rgba(0, 0, 0, 0.48),
+        0 4px 16px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: #f3f4f6;
+    }
+
+    /* 一级卡片子项 */
+    .device-row {
+      border-radius: 14px;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+    .theme-light .device-row.clickable:hover { background-color: rgba(255, 255, 255, 0.62); }
+    .theme-dark .device-row.clickable:hover { background-color: rgba(255, 255, 255, 0.08); }
+    .device-row.clickable:active { transform: scale(0.985); }
+
+    .theme-light .device-icon-bg { background: rgba(0, 0, 0, 0.06); }
+    .theme-dark .device-icon-bg { background: rgba(255, 255, 255, 0.09); }
+
+    .theme-light .bat-track { background: rgba(0, 0, 0, 0.08); }
+    .theme-dark .bat-track { background: rgba(255, 255, 255, 0.13); }
+
+    /* 两级推拉视口 */
+    .views-viewport {
+      position: relative;
+      overflow: hidden;
+      transition: height 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .views-track {
+      display: flex;
+      width: 200%;
+      transition: transform 0.32s cubic-bezier(0.25, 1, 0.5, 1);
+      align-items: flex-start;
+    }
+    .views-track.show-dpi { transform: translateX(-50%); }
+    .view-pane { width: 50%; flex-shrink: 0; }
+
+    @keyframes softRefresh {
+      0% { opacity: 1; }
+      45% { opacity: 0.48; }
+      100% { opacity: 1; }
+    }
+    .refreshing { animation: softRefresh 0.42s ease; }
+
+    /* =========================================
+       macOS 控制中心风格粗圆角滑块（上限 4000）
+       ========================================= */
+    .mac-slider-wrap {
+      position: relative;
+      height: 28px;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .theme-light .mac-slider-wrap {
+      background: rgba(0, 0, 0, 0.09);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .theme-dark .mac-slider-wrap {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+
+    .mac-slider-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      border-radius: 14px;
+      pointer-events: none;
+    }
+    .theme-light .mac-slider-fill {
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .theme-dark .mac-slider-fill {
+      background: rgba(255, 255, 255, 0.90);
+    }
+
+    .mac-slider-thumb {
+      position: absolute;
+      top: 2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+      pointer-events: none;
+      transform: translateX(-26px);
+    }
+
+    /* =========================================
+       无箭头极简 DPI 输入框与预设档位胶囊
+       ========================================= */
+    .dpi-input-box {
+      user-select: text;
+      outline: none;
+      transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .theme-light .dpi-input-box {
+      background: rgba(0, 0, 0, 0.055);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      color: #111827;
+    }
+    .theme-light .dpi-input-box:focus {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(0, 122, 255, 0.72);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+    }
+    .theme-dark .dpi-input-box {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #f9fafb;
+    }
+    .theme-dark .dpi-input-box:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(10, 132, 255, 0.85);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24);
+    }
+
+    .preset-pill {
+      transition: all 0.16s ease;
+    }
+    .theme-light .preset-pill {
+      background: rgba(0, 0, 0, 0.055);
+      color: #374151;
+    }
+    .theme-light .preset-pill:hover { background: rgba(0, 0, 0, 0.095); }
+    .theme-light .preset-pill.active {
+      background: #007aff;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 122, 255, 0.32);
+    }
+
+    .theme-dark .preset-pill {
+      background: rgba(255, 255, 255, 0.09);
+      color: #d1d5db;
+    }
+    .theme-dark .preset-pill:hover { background: rgba(255, 255, 255, 0.15); }
+    .theme-dark .preset-pill.active {
+      background: #0a84ff;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(10, 132, 255, 0.38);
+    }
+
+    /* =========================================
+       右键托盘极简菜单（仅 4 项）
+       ========================================= */
+    .context-menu {
+      min-width: 190px;
+      border-radius: 12px;
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      transform-origin: bottom right;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .context-menu.hidden-menu {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+      pointer-events: none;
+    }
+    .context-menu.sys-light {
+      background: rgba(249, 250, 251, 0.90);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      color: #1f2937;
+    }
+    .context-menu.sys-dark {
+      background: rgba(36, 39, 46, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+      color: #f3f4f6;
+    }
+    .sys-light .ctx-divider { border-color: rgba(0, 0, 0, 0.07); }
+    .sys-dark .ctx-divider { border-color: rgba(255, 255, 255, 0.10); }
+    .sys-light .ctx-seg-bg { background: rgba(0, 0, 0, 0.055); }
+    .sys-dark .ctx-seg-bg { background: rgba(255, 255, 255, 0.08); }
+
+    .ctx-item {
+      border-radius: 7px;
+      transition: background-color 0.12s ease;
+    }
+    .sys-light .ctx-item:hover { background: rgba(0, 0, 0, 0.06); }
+    .sys-dark .ctx-item:hover { background: rgba(255, 255, 255, 0.09); }
+
+    /* =========================================
+       Windows 11 原生 Toast 低电量通知
+       ========================================= */
+    .win11-toast {
+      width: 344px;
+      border-radius: 10px;
+      backdrop-filter: blur(32px) saturate(170%);
+      -webkit-backdrop-filter: blur(32px) saturate(170%);
+      transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+    .win11-toast.toast-hidden {
+      transform: translateX(120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .win11-toast.sys-light {
+      background: rgba(246, 248, 252, 0.90);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.14);
+      color: #111827;
+    }
+    .win11-toast.sys-dark {
+      background: rgba(34, 37, 44, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.46);
+      color: #f3f4f6;
+    }
+
+    .debug-panel {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+  </style>
+</head>
+<body class="relative overflow-hidden">
+
+  <!-- Windows 11 模拟壁纸 -->
+  <div id="wallpaperLight" class="win11-wallpaper wallpaper-light opacity-100">
+    <div class="bloom-petal w-[460px] h-[460px] bg-blue-300/40 top-[15%] left-[32%]"></div>
+    <div class="bloom-petal w-[380px] h-[380px] bg-indigo-300/35 top-[28%] left-[48%]"></div>
+  </div>
+  <div id="wallpaperDark" class="win11-wallpaper wallpaper-dark opacity-0">
+    <div class="bloom-petal w-[460px] h-[460px] bg-blue-600/30 top-[15%] left-[32%]"></div>
+    <div class="bloom-petal w-[380px] h-[380px] bg-indigo-500/25 top-[28%] left-[48%]"></div>
+  </div>
+
+  <!-- 桌面空白区域点击收起层 -->
+  <div id="desktopArea" class="fixed inset-0 z-10"></div>
+
+  <!-- 左上角独立原型调试面板（仅用于预览交互，非正式软件界面） -->
+  <aside id="debugPanel" class="debug-panel fixed top-4 left-4 z-40 w-72 rounded-2xl border border-black/10 bg-white/75 text-slate-800 shadow-lg text-xs">
+    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-black/5 cursor-pointer" id="debugHeader">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+        <span class="font-semibold tracking-tight">原型调试面板（非软件界面）</span>
+      </div>
+      <button id="debugCollapseBtn" class="text-slate-500 hover:text-slate-800 px-1 py-0.5 rounded transition" title="折叠/展开">
+        <svg id="debugChevron" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </button>
+    </div>
+
+    <div id="debugBody" class="p-3.5 space-y-3">
+      <div class="rounded-lg bg-blue-500/10 text-blue-700 px-2.5 py-2 leading-relaxed">
+        左键点击右下角托盘图标开关卡片，<b>右键</b>点击托盘图标打开 4 项极简设置菜单。
+      </div>
+
+      <div id="restartAppBox" class="hidden">
+        <button id="btnRestartApp" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition shadow-sm">
+          重新启动外设管理软件
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-slate-600 font-medium">模拟 Win11 系统主题</span>
+        <div class="flex bg-black/5 rounded-lg p-0.5">
+          <button id="btnSysLight" class="px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900 transition">浅色</button>
+          <button id="btnSysDark" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">深色</button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-slate-600 font-medium">电量与 10% 低电通知测试</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnTriggerLow" class="px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 font-medium transition text-center">
+            G304 降至 10%
+          </button>
+          <button id="btnRestoreBat" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 font-medium transition text-center">
+            恢复正常电量
+          </button>
+        </div>
+        <button id="btnToggleCharge" class="w-full px-2.5 py-1.5 rounded-lg bg-black/5 hover:bg-black/10 text-slate-700 font-medium transition flex items-center justify-between">
+          <span>切换扩展鼠标充电状态</span>
+          <span id="chargeBadge" class="text-emerald-600 font-semibold">⚡ 充电中</span>
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600 font-medium">在线设备（离线自动隐藏）</span>
+          <button id="btnAllOffline" class="text-[11px] text-blue-600 hover:underline">全部休眠</button>
+        </div>
+        <div id="debugDeviceToggles" class="space-y-1"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Windows 11 原生 Toast 低电量通知 -->
+  <div id="winToast" class="win11-toast sys-light toast-hidden fixed right-4 bottom-16 z-50 p-3.5">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-lg bg-red-500/15 text-red-500 flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
+          <line x1="22" y1="11" x2="22" y2="13"></line>
+          <line x1="6" y1="11" x2="6" y2="13" stroke-width="2.5"></line>
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] opacity-60 font-medium">轻量外设管理</span>
+          <button id="toastCloseBtn" class="opacity-50 hover:opacity-100 p-0.5 rounded transition" aria-label="关闭通知">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+        <div class="text-[13px] font-semibold mt-0.5">设备电量低</div>
+        <div id="toastMessage" class="text-[12px] opacity-80 mt-0.5 leading-snug">
+          Logitech G304 电量仅剩 10%，请及时更换电池。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 核心软件界面：macOS 风格毛玻璃弹出卡片（零多余设置按钮） -->
+  <div id="macPopover" class="mac-popover theme-light open fixed right-4 bottom-14 z-30">
+    <div id="viewsViewport" class="views-viewport">
+      <div id="viewsTrack" class="views-track">
+
+        <!-- 【一级界面：在线设备列表】 -->
+        <div id="viewList" class="view-pane p-3">
+          <div id="deviceListContainer" class="space-y-1.5"></div>
+        </div>
+
+        <!-- 【二级界面：鼠标 DPI 调节】 -->
+        <div id="viewDpi" class="view-pane p-3.5">
+          <!-- 顶部返回栏 -->
+          <div class="flex items-center justify-between mb-3.5">
+            <button id="btnBackToList" class="flex items-center gap-0.5 text-[13px] font-medium text-[#007aff] hover:opacity-75 transition -ml-1 px-1 py-0.5 rounded-md">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span>返回</span>
+            </button>
+            <div id="dpiDeviceName" class="text-[13px] font-semibold truncate max-w-[175px] opacity-90">
+              Logitech G304
+            </div>
+          </div>
+
+          <!-- 当前 DPI 精确手动输入区（无原生微调箭头） -->
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[12px] font-medium opacity-65">灵敏度 (DPI)</span>
+            <input
+              id="dpiManualInput"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="5"
+              value="1600"
+              class="dpi-input-box tabular-nums w-24 text-center text-[15px] font-semibold px-2 py-1 rounded-lg"
+              title="可直接输入硬件范围内的任意 DPI（超过 4000 仅支持手动输入）"
+            />
+          </div>
+
+          <!-- macOS 风格粗圆角滑块（上限锁定 4000） -->
+          <div id="macSlider" class="mac-slider-wrap mb-1.5" role="slider" aria-valuemin="200" aria-valuemax="4000" aria-valuenow="1600">
+            <div id="macSliderFill" class="mac-slider-fill" style="width: 30%;"></div>
+            <div id="macSliderThumb" class="mac-slider-thumb" style="left: 30%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10.5px] opacity-45 tabular-nums px-0.5 mb-3.5">
+            <span id="sliderMinLabel">200</span>
+            <span id="sliderOverHint" class="hidden text-[#007aff] opacity-100 font-medium">已超滑块上限 · 手动模式</span>
+            <span>4000</span>
+          </div>
+
+          <!-- 4 档可修改预设胶囊 -->
+          <div id="dpiPresetsGrid" class="grid grid-cols-4 gap-1.5"></div>
+
+          <!-- 极轻量底部提示与覆写入口 -->
+          <div class="mt-2.5 flex items-center justify-between text-[11px] opacity-55 px-0.5 h-4">
+            <span id="presetHintText">双击档位可修改预设值</span>
+            <button id="btnOverwritePreset" class="hidden text-[#007aff] hover:underline font-medium opacity-100">
+              覆写当前档位
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 右键托盘极简菜单（严格仅 4 项） -->
+  <div id="trayContextMenu" class="context-menu sys-light hidden-menu fixed right-4 bottom-14 z-40 p-1.5 text-[12.5px]">
+    <div class="px-2 py-1.5">
+      <div class="text-[11px] opacity-55 mb-1.5 font-medium">外观主题</div>
+      <div class="ctx-seg-bg grid grid-cols-3 gap-1 p-0.5 rounded-lg" id="themeModeGroup">
+        <button data-mode="auto" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">自动</button>
+        <button data-mode="light" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">浅色</button>
+        <button data-mode="dark" class="theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center">深色</button>
+      </div>
+    </div>
+
+    <div class="ctx-divider my-1 border-t"></div>
+
+    <button id="ctxAutoStart" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left">
+      <span>开机自启</span>
+      <svg id="ctxAutoStartCheck" class="w-3.5 h-3.5 text-[#007aff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </button>
+
+    <button id="ctxRefresh" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left">
+      <span>手动刷新</span>
+    </button>
+
+    <div class="ctx-divider my-1 border-t"></div>
+
+    <button id="ctxExit" class="ctx-item w-full flex items-center justify-between px-2.5 py-1.5 text-left text-red-500">
+      <span>退出</span>
+    </button>
+  </div>
+
+  <!-- Windows 11 底部任务栏 -->
+  <footer id="winTaskbar" class="win11-taskbar sys-light fixed bottom-0 left-0 right-0 h-12 z-30 flex items-center justify-between px-3">
+    <div class="w-40 hidden sm:flex items-center gap-2 opacity-80 text-xs">
+      <svg class="w-5 h-5 text-sky-500" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.3 4 4 0 0 0 6.5 19z"/></svg>
+      <div class="leading-tight">
+        <div class="font-medium text-[11px]">22°C 晴</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 mx-auto">
+      <div class="tray-btn w-10 h-10 rounded-md flex items-center justify-center cursor-default">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+          <rect x="2" y="2" width="9" height="9" rx="1.5" fill="#0078D4"/>
+          <rect x="13" y="2" width="9" height="9" rx="1.5" fill="#0078D4" fill-opacity="0.85"/>
+          <rect x="2" y="13" width="9" height="9" rx="1.5" fill="#0078D4" fill-opacity="0.85"/>
+          <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#0078D4" fill-opacity="0.7"/>
+        </svg>
+      </div>
+      <div class="tray-btn w-10 h-10 rounded-md flex items-center justify-center cursor-default opacity-80">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <div class="tray-btn w-10 h-10 rounded-md flex items-center justify-center cursor-default">
+        <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.4.58l1.42 1.42H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
+      </div>
+      <div class="tray-btn w-10 h-10 rounded-md flex items-center justify-center cursor-default">
+        <svg class="w-5 h-5 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-0.5">
+      <div class="tray-btn w-7 h-9 rounded-md flex items-center justify-center opacity-70 cursor-default">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="18 15 12 9 6 15"></polyline></svg>
+      </div>
+
+      <!-- 常驻系统托盘图标 -->
+      <button
+        id="appTrayIcon"
+        class="tray-btn relative w-8 h-9 rounded-md flex items-center justify-center cursor-pointer"
+        title="轻量外设管理（左键开关卡片 / 右键打开菜单）"
+      >
+        <svg id="trayMouseSvg" class="w-[17px] h-[17px] transition-colors duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="3" width="12" height="18" rx="6"></rect>
+          <line x1="12" y1="7" x2="12" y2="10.5"></line>
+        </svg>
+        <span id="trayRedDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white/80"></span>
+      </button>
+
+      <div class="tray-btn h-9 px-2 rounded-md flex items-center gap-2 opacity-80 cursor-default">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </div>
+
+      <div class="tray-btn h-9 px-2 rounded-md flex flex-col items-end justify-center leading-tight cursor-default tabular-nums">
+        <span id="clockTime" class="text-[11.5px] font-medium">10:00</span>
+        <span id="clockDate" class="text-[10.5px] opacity-75">2026/12/01</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 滑块灵敏度上限严格锁定为 4000（更高数值仅通过手动输入）
+      const SLIDER_MAX_DPI = 4000;
+      const SLIDER_STEP = 50;
+
+      const state = {
+        sysTheme: 'light',
+        appThemeMode: 'auto',
+        autoStart: true,
+        appRunning: true,
+        popoverOpen: true,
+        contextMenuOpen: false,
+        activeView: 'list',
+        selectedDeviceId: null,
+        editingPresetIdx: null,
+        lastActivePresetIdx: 1,
+
+        devices: [
+          {
+            id: 'g304',
+            name: 'Logitech G304',
+            type: 'mouse',
+            online: true,
+            battery: 82,
+            charging: false,
+            canCharge: false,
+            supportsDpi: true,
+            dpi: 1600,
+            minDpi: 200,
+            maxDpi: 12000,
+            presets: [800, 1600, 2400, 3200],
+            lowNotified: false
+          },
+          {
+            id: 'viper',
+            name: 'Razer Viper V3 Pro',
+            type: 'mouse',
+            online: true,
+            battery: 64,
+            charging: true,
+            canCharge: true,
+            supportsDpi: true,
+            dpi: 1600,
+            minDpi: 100,
+            maxDpi: 26000,
+            presets: [800, 1600, 3200, 6400],
+            lowNotified: false
+          },
+          {
+            id: 'keychron',
+            name: 'Keychron Q1 Pro',
+            type: 'keyboard',
+            online: false,
+            battery: 91,
+            charging: false,
+            canCharge: true,
+            supportsDpi: false,
+            lowNotified: false
+          },
+          {
+            id: 'headset',
+            name: 'Sony WH-1000XM5',
+            type: 'headset',
+            online: false,
+            battery: 45,
+            charging: false,
+            canCharge: true,
+            supportsDpi: false,
+            lowNotified: false
+          }
+        ]
+      };
+
+      const el = {
+        wallpaperLight: document.getElementById('wallpaperLight'),
+        wallpaperDark: document.getElementById('wallpaperDark'),
+        desktopArea: document.getElementById('desktopArea'),
+        winTaskbar: document.getElementById('winTaskbar'),
+        appTrayIcon: document.getElementById('appTrayIcon'),
+        trayMouseSvg: document.getElementById('trayMouseSvg'),
+        trayRedDot: document.getElementById('trayRedDot'),
+        macPopover: document.getElementById('macPopover'),
+        viewsViewport: document.getElementById('viewsViewport'),
+        viewsTrack: document.getElementById('viewsTrack'),
+        viewList: document.getElementById('viewList'),
+        viewDpi: document.getElementById('viewDpi'),
+        deviceListContainer: document.getElementById('deviceListContainer'),
+
+        btnBackToList: document.getElementById('btnBackToList'),
+        dpiDeviceName: document.getElementById('dpiDeviceName'),
+        dpiManualInput: document.getElementById('dpiManualInput'),
+        macSlider: document.getElementById('macSlider'),
+        macSliderFill: document.getElementById('macSliderFill'),
+        macSliderThumb: document.getElementById('macSliderThumb'),
+        sliderMinLabel: document.getElementById('sliderMinLabel'),
+        sliderOverHint: document.getElementById('sliderOverHint'),
+        dpiPresetsGrid: document.getElementById('dpiPresetsGrid'),
+        btnOverwritePreset: document.getElementById('btnOverwritePreset'),
+
+        trayContextMenu: document.getElementById('trayContextMenu'),
+        themeModeGroup: document.getElementById('themeModeGroup'),
+        ctxAutoStart: document.getElementById('ctxAutoStart'),
+        ctxAutoStartCheck: document.getElementById('ctxAutoStartCheck'),
+        ctxRefresh: document.getElementById('ctxRefresh'),
+        ctxExit: document.getElementById('ctxExit'),
+
+        winToast: document.getElementById('winToast'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastCloseBtn: document.getElementById('toastCloseBtn'),
+
+        debugHeader: document.getElementById('debugHeader'),
+        debugBody: document.getElementById('debugBody'),
+        debugChevron: document.getElementById('debugChevron'),
+        restartAppBox: document.getElementById('restartAppBox'),
+        btnRestartApp: document.getElementById('btnRestartApp'),
+        btnSysLight: document.getElementById('btnSysLight'),
+        btnSysDark: document.getElementById('btnSysDark'),
+        btnTriggerLow: document.getElementById('btnTriggerLow'),
+        btnRestoreBat: document.getElementById('btnRestoreBat'),
+        btnToggleCharge: document.getElementById('btnToggleCharge'),
+        chargeBadge: document.getElementById('chargeBadge'),
+        btnAllOffline: document.getElementById('btnAllOffline'),
+        debugDeviceToggles: document.getElementById('debugDeviceToggles'),
+
+        clockTime: document.getElementById('clockTime'),
+        clockDate: document.getElementById('clockDate')
+      };
+
+      let toastTimer = null;
+
+      function getEffectiveAppTheme() {
+        return state.appThemeMode === 'auto' ? state.sysTheme : state.appThemeMode;
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function sanitizeNumericString(str) {
+        return String(str).replace(/[^\d]/g, '');
+      }
+
+      function getDeviceIconSvg(type) {
+        if (type === 'mouse') {
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="6"></rect><line x1="12" y1="7" x2="12" y2="10.5"></line></svg>`;
+        }
+        if (type === 'keyboard') {
+          return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"></path></svg>`;
+        }
+        return `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`;
+      }
+
+      function applyThemes() {
+        const sys = state.sysTheme;
+        const app = getEffectiveAppTheme();
+
+        el.wallpaperLight.style.opacity = sys === 'light' ? '1' : '0';
+        el.wallpaperDark.style.opacity = sys === 'dark' ? '1' : '0';
+
+        [el.winTaskbar, el.trayContextMenu, el.winToast].forEach(node => {
+          node.classList.toggle('sys-light', sys === 'light');
+          node.classList.toggle('sys-dark', sys === 'dark');
+        });
+
+        el.macPopover.classList.toggle('theme-light', app === 'light');
+        el.macPopover.classList.toggle('theme-dark', app === 'dark');
+
+        el.btnSysLight.className = sys === 'light'
+          ? 'px-2.5 py-1 rounded-md font-medium bg-white shadow-sm text-slate-900 transition'
+          : 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900 transition';
+        el.btnSysDark.className = sys === 'dark'
+          ? 'px-2.5 py-1 rounded-md font-medium bg-slate-800 shadow-sm text-white transition'
+          : 'px-2.5 py-1 rounded-md font-medium text-slate-500 hover:text-slate-900 transition';
+
+        el.themeModeGroup.querySelectorAll('.theme-opt').forEach(btn => {
+          const active = btn.dataset.mode === state.appThemeMode;
+          btn.className = active
+            ? 'theme-opt px-2 py-1 rounded-md text-[11.5px] font-semibold transition text-center bg-[#007aff] text-white shadow-sm'
+            : 'theme-opt px-2 py-1 rounded-md text-[11.5px] font-medium transition text-center opacity-70 hover:opacity-100';
+        });
+      }
+
+      function updateTrayStatus() {
+        el.appTrayIcon.style.display = state.appRunning ? 'flex' : 'none';
+        el.restartAppBox.classList.toggle('hidden', state.appRunning);
+
+        const anyLow = state.devices.some(d => d.online && d.battery <= 10);
+        el.trayMouseSvg.classList.toggle('text-red-500', anyLow);
+        el.trayRedDot.classList.toggle('hidden', !anyLow);
+      }
+
+      function checkLowBatteryNotifications() {
+        state.devices.forEach(dev => {
+          if (dev.online && dev.battery <= 10) {
+            if (!dev.lowNotified) {
+              dev.lowNotified = true;
+              showWin11Toast(dev);
+            }
+          } else if (dev.battery > 15) {
+            dev.lowNotified = false;
+          }
+        });
+      }
+
+      function showWin11Toast(dev) {
+        if (!state.appRunning) return;
+        const actionText = dev.canCharge ? '请及时充电' : '请及时更换电池';
+        el.toastMessage.textContent = `${dev.name} 电量仅剩 ${dev.battery}%，${actionText}。`;
+        el.winToast.classList.remove('toast-hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.winToast.classList.add('toast-hidden');
+        }, 5500);
+      }
+
+      // 一级界面：在线设备列表
+      function renderDeviceList() {
+        const onlineDevices = state.devices.filter(d => d.online);
+
+        if (onlineDevices.length === 0) {
+          el.deviceListContainer.innerHTML = `
+            <div class="py-7 text-center text-[13px] opacity-55 font-medium">
+              暂无已连接设备
+            </div>
+          `;
+          syncViewportHeight();
+          return;
+        }
+
+        el.deviceListContainer.innerHTML = onlineDevices.map(dev => {
+          const isLow = dev.battery <= 10;
+          const barColor = isLow
+            ? 'bg-red-500'
+            : dev.charging
+              ? 'bg-emerald-500'
+              : 'bg-[#007aff]';
+          const textColor = isLow ? 'text-red-500 font-semibold' : 'opacity-80';
+          const clickableClass = dev.supportsDpi ? 'clickable cursor-pointer' : 'cursor-default';
+
+          return `
+            <div
+              class="device-row ${clickableClass} flex items-center gap-3 px-2.5 py-2.5"
+              data-device-id="${dev.id}"
+            >
+              <div class="device-icon-bg w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isLow ? 'text-red-500' : 'opacity-85'}">
+                ${getDeviceIconSvg(dev.type)}
+              </div>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[13px] font-semibold truncate">${dev.name}</span>
+                  <div class="flex items-center gap-1 shrink-0 tabular-nums text-[12px] ${textColor}">
+                    ${dev.charging ? `<span class="text-emerald-500 text-[12px]" title="充电中">⚡</span>` : ''}
+                    <span>${dev.battery}%</span>
+                  </div>
+                </div>
+                <div class="bat-track h-1.5 w-full rounded-full overflow-hidden">
+                  <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width: ${dev.battery}%"></div>
+                </div>
+              </div>
+
+              ${dev.supportsDpi ? `
+                <svg class="w-3.5 h-3.5 opacity-35 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        el.deviceListContainer.querySelectorAll('.device-row.clickable').forEach(row => {
+          row.addEventListener('click', () => openDpiView(row.dataset.deviceId));
+        });
+
+        syncViewportHeight();
+      }
+
+      // 二级界面：鼠标 DPI 调节
+      function openDpiView(deviceId) {
+        const dev = state.devices.find(d => d.id === deviceId);
+        if (!dev || !dev.supportsDpi) return;
+
+        state.selectedDeviceId = deviceId;
+        state.activeView = 'dpi';
+        state.editingPresetIdx = null;
+
+        const matchIdx = dev.presets.indexOf(dev.dpi);
+        if (matchIdx !== -1) state.lastActivePresetIdx = matchIdx;
+
+        renderDpiView();
+        el.viewsTrack.classList.add('show-dpi');
+        syncViewportHeight();
+      }
+
+      function backToListView() {
+        state.activeView = 'list';
+        state.editingPresetIdx = null;
+        el.viewsTrack.classList.remove('show-dpi');
+        syncViewportHeight();
+      }
+
+      function renderDpiView() {
+        const dev = state.devices.find(d => d.id === state.selectedDeviceId);
+        if (!dev) return;
+
+        el.dpiDeviceName.textContent = dev.name;
+        el.sliderMinLabel.textContent = dev.minDpi;
+        el.dpiManualInput.value = dev.dpi;
+
+        // 滑块位置按 minDpi ~ 4000 计算；超过 4000 时停留在最右端不反向修改 dpi
+        const effectiveSliderDpi = clamp(dev.dpi, dev.minDpi, SLIDER_MAX_DPI);
+        const ratio = (effectiveSliderDpi - dev.minDpi) / (SLIDER_MAX_DPI - dev.minDpi);
+        const pct = Math.max(10, Math.min(100, 10 + ratio * 90));
+        el.macSliderFill.style.width = `${pct}%`;
+        el.macSliderThumb.style.left = `${pct}%`;
+        el.macSlider.setAttribute('aria-valuemin', dev.minDpi);
+        el.macSlider.setAttribute('aria-valuemax', SLIDER_MAX_DPI);
+        el.macSlider.setAttribute('aria-valuenow', effectiveSliderDpi);
+        el.sliderOverHint.classList.toggle('hidden', dev.dpi <= SLIDER_MAX_DPI);
+
+        // 渲染 4 档可修改预设（编辑态同样使用无箭头纯数字文本框）
+        const exactMatchIdx = dev.presets.indexOf(dev.dpi);
+        el.dpiPresetsGrid.innerHTML = dev.presets.map((val, idx) => {
+          if (state.editingPresetIdx === idx) {
+            return `
+              <input
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="5"
+                data-edit-idx="${idx}"
+                value="${val}"
+                class="preset-edit-input dpi-input-box tabular-nums w-full text-center text-[12px] font-semibold py-1.5 rounded-xl"
+              />
+            `;
+          }
+          const isActive = exactMatchIdx === idx;
+          return `
+            <button
+              data-preset-idx="${idx}"
+              class="preset-pill ${isActive ? 'active' : ''} tabular-nums py-1.5 rounded-xl text-[12px] font-semibold text-center"
+              title="单击切换，双击修改预设值"
+            >${val}</button>
+          `;
+        }).join('');
+
+        const editInput = el.dpiPresetsGrid.querySelector('.preset-edit-input');
+        if (editInput) {
+          editInput.focus();
+          editInput.select();
+          editInput.addEventListener('input', () => {
+            editInput.value = sanitizeNumericString(editInput.value);
+          });
+          const commitEdit = () => {
+            const parsed = parseInt(editInput.value, 10);
+            if (!isNaN(parsed)) {
+              const clamped = clamp(parsed, dev.minDpi, dev.maxDpi);
+              dev.presets[state.editingPresetIdx] = clamped;
+              dev.dpi = clamped;
+              state.lastActivePresetIdx = state.editingPresetIdx;
+            }
+            state.editingPresetIdx = null;
+            renderDpiView();
+          };
+          editInput.addEventListener('blur', commitEdit);
+          editInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') editInput.blur();
+            if (e.key === 'Escape') {
+              state.editingPresetIdx = null;
+              renderDpiView();
+            }
+          });
+        }
+
+        el.dpiPresetsGrid.querySelectorAll('.preset-pill').forEach(btn => {
+          const idx = parseInt(btn.dataset.presetIdx, 10);
+          btn.addEventListener('click', () => {
+            dev.dpi = dev.presets[idx];
+            state.lastActivePresetIdx = idx;
+            renderDpiView();
+          });
+          btn.addEventListener('dblclick', () => {
+            state.editingPresetIdx = idx;
+            renderDpiView();
+          });
+        });
+
+        el.btnOverwritePreset.classList.toggle('hidden', exactMatchIdx !== -1);
+      }
+
+      el.btnOverwritePreset.addEventListener('click', () => {
+        const dev = state.devices.find(d => d.id === state.selectedDeviceId);
+        if (!dev) return;
+        const targetIdx = clamp(state.lastActivePresetIdx, 0, dev.presets.length - 1);
+        dev.presets[targetIdx] = dev.dpi;
+        renderDpiView();
+      });
+
+      // 手动输入框：仅允许数字，失焦或回车提交，支持最高至硬件上限（如 12000）
+      el.dpiManualInput.addEventListener('input', () => {
+        el.dpiManualInput.value = sanitizeNumericString(el.dpiManualInput.value);
+      });
+      el.dpiManualInput.addEventListener('focus', () => {
+        el.dpiManualInput.select();
+      });
+      function commitManualDpi() {
+        const dev = state.devices.find(d => d.id === state.selectedDeviceId);
+        if (!dev) return;
+        const parsed = parseInt(el.dpiManualInput.value, 10);
+        if (!isNaN(parsed)) {
+          dev.dpi = clamp(parsed, dev.minDpi, dev.maxDpi);
+        }
+        renderDpiView();
+      }
+      el.dpiManualInput.addEventListener('blur', commitManualDpi);
+      el.dpiManualInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          commitManualDpi();
+          el.dpiManualInput.blur();
+        } else if (e.key === 'Escape') {
+          renderDpiView();
+          el.dpiManualInput.blur();
+        }
+      });
+
+      // macOS 风格粗滑块拖拽（严格映射 minDpi ~ 4000，步进 50）
+      let draggingSlider = false;
+      function updateDpiFromPointer(clientX) {
+        const dev = state.devices.find(d => d.id === state.selectedDeviceId);
+        if (!dev) return;
+        const rect = el.macSlider.getBoundingClientRect();
+        const rawRatio = clamp((clientX - rect.left) / rect.width, 0, 1);
+        const rawDpi = dev.minDpi + rawRatio * (SLIDER_MAX_DPI - dev.minDpi);
+        const stepped = Math.round(rawDpi / SLIDER_STEP) * SLIDER_STEP;
+        dev.dpi = clamp(stepped, dev.minDpi, SLIDER_MAX_DPI);
+        renderDpiView();
+      }
+
+      el.macSlider.addEventListener('pointerdown', e => {
+        draggingSlider = true;
+        el.macSlider.setPointerCapture(e.pointerId);
+        updateDpiFromPointer(e.clientX);
+      });
+      el.macSlider.addEventListener('pointermove', e => {
+        if (draggingSlider) updateDpiFromPointer(e.clientX);
+      });
+      el.macSlider.addEventListener('pointerup', e => {
+        draggingSlider = false;
+        el.macSlider.releasePointerCapture(e.pointerId);
+      });
+
+      function syncViewportHeight() {
+        requestAnimationFrame(() => {
+          const targetPane = state.activeView === 'list' ? el.viewList : el.viewDpi;
+          el.viewsViewport.style.height = `${targetPane.offsetHeight}px`;
+        });
+      }
+
+      // 弹出卡片与右键菜单控制
+      function setPopoverOpen(open) {
+        state.popoverOpen = open;
+        if (open) {
+          setContextMenuOpen(false);
+          el.macPopover.classList.remove('closed');
+          el.macPopover.classList.add('open');
+          syncViewportHeight();
+        } else {
+          el.macPopover.classList.add('closed');
+          el.macPopover.classList.remove('open');
+          setTimeout(() => {
+            if (!state.popoverOpen) backToListView();
+          }, 220);
+        }
+      }
+
+      function setContextMenuOpen(open) {
+        state.contextMenuOpen = open;
+        el.trayContextMenu.classList.toggle('hidden-menu', !open);
+        if (open) {
+          el.macPopover.classList.add('closed');
+          el.macPopover.classList.remove('open');
+          state.popoverOpen = false;
+        }
+      }
+
+      el.appTrayIcon.addEventListener('click', e => {
+        e.stopPropagation();
+        setPopoverOpen(!state.popoverOpen);
+      });
+      el.appTrayIcon.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        setContextMenuOpen(!state.contextMenuOpen);
+      });
+      el.desktopArea.addEventListener('click', () => {
+        if (state.popoverOpen) setPopoverOpen(false);
+        if (state.contextMenuOpen) setContextMenuOpen(false);
+      });
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.activeElement?.tagName !== 'INPUT') {
+          if (state.popoverOpen) setPopoverOpen(false);
+          if (state.contextMenuOpen) setContextMenuOpen(false);
+        }
+      });
+
+      el.btnBackToList.addEventListener('click', backToListView);
+
+      el.themeModeGroup.querySelectorAll('.theme-opt').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          state.appThemeMode = btn.dataset.mode;
+          applyThemes();
+        });
+      });
+
+      el.ctxAutoStart.addEventListener('click', e => {
+        e.stopPropagation();
+        state.autoStart = !state.autoStart;
+        el.ctxAutoStartCheck.style.opacity = state.autoStart ? '1' : '0';
+      });
+
+      el.ctxRefresh.addEventListener('click', () => {
+        setContextMenuOpen(false);
+        setPopoverOpen(true);
+        el.viewsViewport.classList.remove('refreshing');
+        void el.viewsViewport.offsetWidth;
+        el.viewsViewport.classList.add('refreshing');
+        renderAll();
+      });
+
+      el.ctxExit.addEventListener('click', () => {
+        setContextMenuOpen(false);
+        setPopoverOpen(false);
+        state.appRunning = false;
+        updateTrayStatus();
+      });
+
+      el.toastCloseBtn.addEventListener('click', () => {
+        el.winToast.classList.add('toast-hidden');
+      });
+
+      // 调试面板
+      let debugCollapsed = false;
+      el.debugHeader.addEventListener('click', () => {
+        debugCollapsed = !debugCollapsed;
+        el.debugBody.classList.toggle('hidden', debugCollapsed);
+        el.debugChevron.style.transform = debugCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      el.btnSysLight.addEventListener('click', () => { state.sysTheme = 'light'; applyThemes(); });
+      el.btnSysDark.addEventListener('click', () => { state.sysTheme = 'dark'; applyThemes(); });
+      el.btnRestartApp.addEventListener('click', () => {
+        state.appRunning = true;
+        updateTrayStatus();
+        setPopoverOpen(true);
+      });
+      el.btnTriggerLow.addEventListener('click', () => {
+        const g304 = state.devices.find(d => d.id === 'g304');
+        g304.online = true;
+        g304.battery = 10;
+        g304.lowNotified = false;
+        renderAll();
+      });
+      el.btnRestoreBat.addEventListener('click', () => {
+        const g304 = state.devices.find(d => d.id === 'g304');
+        g304.battery = 82;
+        g304.lowNotified = false;
+        el.winToast.classList.add('toast-hidden');
+        renderAll();
+      });
+      el.btnToggleCharge.addEventListener('click', () => {
+        const viper = state.devices.find(d => d.id === 'viper');
+        viper.online = true;
+        viper.charging = !viper.charging;
+        el.chargeBadge.textContent = viper.charging ? '⚡ 充电中' : '未充电';
+        el.chargeBadge.className = viper.charging ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-medium';
+        renderAll();
+      });
+      el.btnAllOffline.addEventListener('click', () => {
+        state.devices.forEach(d => d.online = false);
+        if (state.activeView === 'dpi') backToListView();
+        renderAll();
+      });
+
+      function renderDebugDeviceToggles() {
+        el.debugDeviceToggles.innerHTML = state.devices.map(dev => `
+          <label class="flex items-center justify-between px-2 py-1 rounded-lg hover:bg-black/5 cursor-pointer">
+            <span class="truncate">${dev.name}</span>
+            <input type="checkbox" data-toggle-id="${dev.id}" ${dev.online ? 'checked' : ''} class="accent-blue-600 rounded cursor-pointer" />
+          </label>
+        `).join('');
+
+        el.debugDeviceToggles.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const dev = state.devices.find(d => d.id === cb.dataset.toggleId);
+            dev.online = cb.checked;
+            if (!dev.online && state.selectedDeviceId === dev.id && state.activeView === 'dpi') {
+              backToListView();
+            }
+            renderAll();
+          });
+        });
+      }
+
+      function updateClock() {
+        const now = new Date();
+        el.clockTime.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        el.clockDate.textContent = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function renderAll() {
+        applyThemes();
+        renderDeviceList();
+        if (state.activeView === 'dpi') renderDpiView();
+        updateTrayStatus();
+        checkLowBatteryNotifications();
+        renderDebugDeviceToggles();
+      }
+
+      updateClock();
+      setInterval(updateClock, 30000);
+      renderAll();
+      window.addEventListener('resize', syncViewportHeight);
+    })();
+  </script>
+</body>
+</html>
