@@ -4,10 +4,5 @@ dist/
 !/src-tauri/target/release/
 /src-tauri/target/release/*
 !/src-tauri/target/release/sparklehid.exe
-!/src-tauri/target/release/bundle/
-/src-tauri/target/release/bundle/*
-!/src-tauri/target/release/bundle/nsis/
-/src-tauri/target/release/bundle/nsis/*
-!/src-tauri/target/release/bundle/nsis/SparkleHID_*_x64-setup.exe
 src-tauri/gen/
 
